@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated, Optional
 
-from pydantic import BaseModel, model_validator, ValidationError, Field
+from pydantic import BaseModel, model_validator, Field
 
 
 class AnalysisRequest(BaseModel):
@@ -10,13 +10,20 @@ class AnalysisRequest(BaseModel):
     testMetrics: Annotated[dict[str, str], Field(default_factory=dict[str, str])]
     additionalInfo: Optional[str] = None
 
+    @model_validator(mode='after')
+    def validate_test_defect(self):
+        if self.testDefect == "":
+            raise ValueError("Опишите проблему. Пустую проблему передавать нельзя")
+
+        return self
+
 class Probability(BaseModel):
     factorImpact: float
 
     @model_validator(mode='after')
     def validate_factor_impact(self):
         if self.factorImpact < 0 or self.factorImpact > 1:
-            return ValueError("Значение вероятности не может быть меньше 0 и больше 1."
+            raise ValueError("Значение вероятности не может быть меньше 0 и больше 1."
                                    f"Фактическое значение - {self.factorImpact}.")
 
         return self
@@ -33,7 +40,8 @@ class AnalysisResponse(BaseModel):
         factors_list = set(self.hypothesisFactor.keys())
 
         if hypothesis_list != factors_list:
-            return ValueError("Ключи в справочнике с вероятностями и справочнике с гипотезами не совпадают."
+            raise ValueError("Ключи в справочнике с вероятностями и справочнике с гипотезами не совпадают."
                                    f"Справочник гипотез: {self.defectHypothesis.keys()}."
                                    f"Справочник вероятностей: {self.hypothesisFactor.keys()}.")
         return self
+
