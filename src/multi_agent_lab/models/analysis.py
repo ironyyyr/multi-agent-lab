@@ -1,4 +1,5 @@
 import uuid
+from tabnanny import NannyNag
 from typing import Annotated, Optional
 
 from pydantic import BaseModel, model_validator, Field
@@ -18,15 +19,7 @@ class AnalysisRequest(BaseModel):
         return self
 
 class Probability(BaseModel):
-    factorImpact: float
-
-    @model_validator(mode='after')
-    def validate_factor_impact(self):
-        if self.factorImpact < 0 or self.factorImpact > 1:
-            raise ValueError("Значение вероятности не может быть меньше 0 и больше 1."
-                                   f"Фактическое значение - {self.factorImpact}.")
-
-        return self
+    factorImpact: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 
 class AnalysisResponse(BaseModel):
     testId: uuid.UUID
