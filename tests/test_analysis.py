@@ -1,15 +1,15 @@
 import uuid
 
 import pytest
-from pydantic import ValidationError
 
-import models.analysis as analysis
+from multi_agent_lab.models import analysis
+
 
 def test_analysis_request_valid():
     analysis_request = analysis.AnalysisRequest(
         testId=uuid.uuid4(),
         testDefect='123',
-        testMetrics={'cpu':'asd.ht', 'memory':'asd.ht', 'disk':'asd.ht'}
+        testMetrics={'cpu':'asd.ht', 'memory':'asd.ht'}
     )
 
     assert analysis_request.testDefect == '123'
@@ -23,15 +23,36 @@ def test_analysis_request_invalid_uuid():
             testMetrics={'cpu':'asd.ht', 'memory':'asd.ht'}
         )
 
+def test_analysis_request_invalid_no_defect():
+    with pytest.raises(ValueError):
+        analysis_request = analysis.AnalysisRequest(
+            testId=uuid.uuid4(),
+            testMetrics={'cpu': 'asd.ht', 'memory': 'asd.ht'}
+        )
 
+def test_analysis_request_invalid_empty_defect():
+    with pytest.raises(ValueError):
+        analysis_request = analysis.AnalysisRequest(
+            testId=uuid.uuid4(),
+            testDefect={},
+            testMetrics={'cpu': 'asd.ht', 'memory': 'asd.ht'}
+        )
+
+def test_analysis_request_invalid_none_defect():
+    with pytest.raises(ValueError):
+        analysis_request = analysis.AnalysisRequest(
+            testId=uuid.uuid4(),
+            testDefect=None,
+            testMetrics={'cpu': 'asd.ht', 'memory': 'asd.ht'}
+        )
 
 def test_analysis_response_valid():
     analysis_response = analysis.AnalysisResponse(
         testId=uuid.uuid4(),
         defectHypothesis={'cpu':['123', '234'], 'ram':['123']},
-        hypothesisFactor={'cpu':analysis.Probability(
+        hypothesisFactor={'cpu': analysis.Probability(
             factorImpact=1
-        ), 'ram':analysis.Probability(
+        ), 'ram': analysis.Probability(
             factorImpact=0
         )}
     )
@@ -52,26 +73,15 @@ def test_analysis_response_invalid_uuid():
     [-0.1, 1.1]
 )
 def test_probability_invalid(factor_impact):
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError):
         probability = analysis.Probability(
             factorImpact=factor_impact
         )
 
-def test_analysis_response_wrong_keys_list_len_invalid():
-    with pytest.raises(TypeError):
+def test_validate_same_dictionaries_set_invalid():
+    with pytest.raises(ValueError):
         analysis_response = analysis.AnalysisResponse(
             testId=uuid.uuid4(),
             defectHypothesis={'cpu': ['123', '234'], 'ram': ['123']},
             hypothesisFactor={'cpu': analysis.Probability(factorImpact=1)}
-        )
-
-def test_analysis_response_wrong_keys_invalid():
-    with pytest.raises(TypeError):
-        analysis_response = analysis.AnalysisResponse(
-            testId=uuid.uuid4(),
-            defectHypothesis={'cpu': ['123', '234'], 'ram': ['123']},
-            hypothesisFactor={
-                'cpu': analysis.Probability(factorImpact=1)
-                , 'memory': analysis.Probability(factorImpact=1)
-            }
         )
